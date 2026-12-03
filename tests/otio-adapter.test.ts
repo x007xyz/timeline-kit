@@ -24,6 +24,12 @@ describe('adapters/otio', () => {
     range.start_time = { ...range.start_time, value: range.start_time.value * 2 + 1, rate: range.start_time.rate * 2 }
     assert.equal(fromOtioTimeline(rescaled).tracks[0].clips[0].markers, undefined)
 
+    const reencoded = toOtioTimeline(doc)
+    const reencodedRange = reencoded.tracks.children[0].children.find(child => child.OTIO_SCHEMA === 'Clip.1')!.source_range
+    reencodedRange.start_time = { ...reencodedRange.start_time, value: reencodedRange.start_time.value * 2, rate: reencodedRange.start_time.rate * 2 }
+    reencodedRange.duration = { ...reencodedRange.duration, value: reencodedRange.duration.value * 2, rate: reencodedRange.duration.rate * 2 }
+    assert.deepEqual(fromOtioTimeline(reencoded).tracks[0].clips[0].markers, [{ offsetMs: 0 }, { offsetMs: 1200, id: 'k1' }])
+
     const missing = toOtioTimeline(doc)
     const missingClip = missing.tracks.children[0].children.find(child => child.OTIO_SCHEMA === 'Clip.1')! as { source_range: unknown }
     missingClip.source_range = null

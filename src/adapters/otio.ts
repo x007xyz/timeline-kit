@@ -13,7 +13,10 @@ import type { TimelineClip, TimelineClipMarker, TimelineDocument, TimelineTrack,
 import { DEMO_FPS, demoDocument } from '../model/demoDocument'
 
 function sameTime(a: unknown, b: unknown): boolean {
-  return isRecord(a) && isRecord(b) && a.value === b.value && a.rate === b.rate
+  return isRecord(a) && isRecord(b) && typeof a.value === 'number' && typeof a.rate === 'number'
+    && typeof b.value === 'number' && typeof b.rate === 'number'
+    // 同一时间换了帧率表示也算一致
+    && a.value * b.rate === b.value * a.rate
 }
 
 function sameRange(exported: unknown, range: TimeRange | null | undefined): boolean {
