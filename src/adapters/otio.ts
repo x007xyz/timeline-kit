@@ -16,8 +16,8 @@ function sameTime(a: unknown, b: unknown): boolean {
   return isRecord(a) && isRecord(b) && a.value === b.value && a.rate === b.rate
 }
 
-function sameRange(exported: unknown, range: TimeRange | undefined): boolean {
-  return isRecord(exported) && range !== undefined
+function sameRange(exported: unknown, range: TimeRange | null | undefined): boolean {
+  return isRecord(exported) && isRecord(range)
     && sameTime(exported.start_time, range.start_time)
     && sameTime(exported.duration, range.duration)
 }

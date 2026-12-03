@@ -23,6 +23,11 @@ describe('adapters/otio', () => {
     const range = rescaled.tracks.children[0].children.find(child => child.OTIO_SCHEMA === 'Clip.1')!.source_range
     range.start_time = { ...range.start_time, value: range.start_time.value * 2 + 1, rate: range.start_time.rate * 2 }
     assert.equal(fromOtioTimeline(rescaled).tracks[0].clips[0].markers, undefined)
+
+    const missing = toOtioTimeline(doc)
+    const missingClip = missing.tracks.children[0].children.find(child => child.OTIO_SCHEMA === 'Clip.1')! as { source_range: unknown }
+    missingClip.source_range = null
+    assert.doesNotThrow(() => fromOtioTimeline(missing))
   })
 
   it('recognizes OTIO Timeline.1 payloads and round-trips TimelineDocument faithfully', () => {
