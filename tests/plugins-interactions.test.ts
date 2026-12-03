@@ -944,6 +944,17 @@ describe('plugins driven through InteractionManager', () => {
       assert.equal(h.store.getState().document.tracks[0].clips[0].startMs, 0)
     })
 
+    it('marker drags follow the widened width of a narrow clip', () => {
+      const doc = fixtureDoc()
+      doc.tracks[0].clips[1].markers = [{ offsetMs: 0 }]
+      const h = createHarness(doc)
+      const hit = { ...clipHit(h.layout(), 0, 1), markerOffsetMs: 0, markerIndex: 0 }
+      h.interactions.handlePointerDown(pointer(hit, 100, 52))
+      h.interactions.handlePointerMove(pointer(hit, 116, 52))
+      h.interactions.handlePointerUp(pointer(hit, 116, 52))
+      assert.equal(Math.round(h.store.getState().document.tracks[0].clips[1].markers![0].offsetMs), 250)
+    })
+
     it('a dragged clip marker stays inside the clip', () => {
       const doc = fixtureDoc()
       doc.tracks[0].clips[0].markers = [{ offsetMs: 500 }]

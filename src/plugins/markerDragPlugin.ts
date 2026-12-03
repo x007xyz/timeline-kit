@@ -1,7 +1,8 @@
-import { pxToMs } from '../engine/timeScale'
 import type { TimelinePlugin } from './types'
 
 const DRAG_THRESHOLD_PX = 3
+// 与 domRenderer 的片段最小渲染宽度一致
+const MIN_CLIP_WIDTH_PX = 32
 
 /** 横向拖动片段上的标记（如关键帧），松开后执行 `clip:marker-move`；只点击不拖动时跳转播放头 */
 export function createMarkerDragPlugin(): TimelinePlugin {
@@ -32,8 +33,11 @@ export function createMarkerDragPlugin(): TimelinePlugin {
           const originOffsetMs = hit.markerOffsetMs ?? marker.offsetMs
           const startClientX = event.clientX
           const seek = (offsetMs: number) => ctx.commands.execute('playhead:set', { frame: (clip.startMs + offsetMs) / 1000 * fps })
+          // 片段太窄时渲染宽度会被撑到最小宽度，标记按渲染宽度的百分比定位
+          const layoutClip = ctx.renderer.getLayout().tracks[hit.trackIndex]?.clips[hit.clipIndex]
+          const widthPx = Math.max(layoutClip?.widthPx ?? 0, MIN_CLIP_WIDTH_PX)
           const offsetAt = (clientX: number) => {
-            const ms = originOffsetMs + pxToMs(clientX - startClientX, ctx.renderer.getLayout().pixelsPerSecond)
+            const ms = originOffsetMs + (clientX - startClientX) * durationMs / widthPx
             // 吸附到整帧
             const frameMs = fps > 0 ? 1000 / fps : 1
             const snapped = Math.round((clip.startMs + ms) / frameMs) * frameMs - clip.startMs
