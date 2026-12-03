@@ -12,6 +12,16 @@ import { createRationalTime } from '../otio-core'
 import type { TimelineClip, TimelineClipMarker, TimelineDocument, TimelineTrack, TimelineTrimRange } from '../model/types'
 import { DEMO_FPS, demoDocument } from '../model/demoDocument'
 
+function sameTime(a: unknown, b: unknown): boolean {
+  return isRecord(a) && isRecord(b) && a.value === b.value && a.rate === b.rate
+}
+
+function sameRange(exported: unknown, range: TimeRange | undefined): boolean {
+  return isRecord(exported) && range !== undefined
+    && sameTime(exported.start_time, range.start_time)
+    && sameTime(exported.duration, range.duration)
+}
+
 function readMarkers(value: unknown): TimelineClipMarker[] | undefined {
   if (!Array.isArray(value)) {
     return undefined
@@ -196,11 +206,8 @@ export function fromOtioTimeline(timeline: OtioTimeline): TimelineDocument {
         && Math.abs(exactEnd - (cursorMs + durationMs)) < frameMs
       const clipStartMs = exactAgrees ? exactStart : Math.round(cursorMs)
       const clipEndMs = exactAgrees ? exactEnd : Math.round(cursorMs + durationMs)
-      // 标记偏移相对片段开头：导出的时长帧数和素材入点帧数都没在别处改过时才可靠，单纯平移位置不影响
-      const exactTrimStart = isRecord(clipTkMeta?.trim) && typeof clipTkMeta.trim.startMs === 'number' ? clipTkMeta.trim.startMs : 0
-      const markersAgree = exactStart !== undefined && exactEnd !== undefined
-        && msToFrames(exactEnd, fps) - msToFrames(exactStart, fps) === msToFrames(durationMs, fps)
-        && msToFrames(exactTrimStart, fps) === msToFrames(sourceStartMs, fps)
+      // 标记偏移相对片段开头：素材入点和时长与导出时完全一致才可靠，单纯平移位置不影响
+      const markersAgree = sameRange(clipTkMeta?.markerRange, (item as { source_range?: TimeRange }).source_range)
       cursorMs += durationMs
 
       let trim: TimelineTrimRange | undefined
@@ -354,6 +361,10 @@ export function toOtioTimeline(doc: TimelineDocument): OtioTimeline {
             })
           }
 
+          const sourceRange = {
+            start_time: msToRationalTime(clip.trim?.startMs ?? 0, fps),
+            duration: createRationalTime(endFrame - startFrame, fps),
+          }
           const clipMetadata: Record<string, unknown> = {
             timelineKit: {
               type: clip.type,
@@ -363,6 +374,8 @@ export function toOtioTimeline(doc: TimelineDocument): OtioTimeline {
               durationMs: clip.durationMs,
               trim: clip.trim ? { ...clip.trim } : undefined,
               markers: clip.markers?.map(marker => ({ ...marker })),
+              // 标记偏移只在素材范围没被别处改过时可靠，导入时逐值比对
+              markerRange: clip.markers ? structuredClone(sourceRange) : undefined,
               meta: clip.meta ? { ...clip.meta } : undefined,
             },
           }
@@ -372,10 +385,7 @@ export function toOtioTimeline(doc: TimelineDocument): OtioTimeline {
             id: clip.id,
             name: clip.name,
             media_reference: createMediaReference(clip, fps),
-            source_range: {
-              start_time: msToRationalTime(clip.trim?.startMs ?? 0, fps),
-              duration: createRationalTime(endFrame - startFrame, fps),
-            },
+            source_range: sourceRange,
             metadata: clipMetadata,
           })
 
