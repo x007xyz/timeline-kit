@@ -1,4 +1,5 @@
 import { createClipDragPlugin } from './clipDragPlugin'
+import { createMarkerDragPlugin } from './markerDragPlugin'
 import { createClipTrimPlugin } from './clipTrimPlugin'
 import { createPlayheadPlugin } from './playheadPlugin'
 import { createSelectionPlugin } from './selectionPlugin'
@@ -13,6 +14,7 @@ export { playheadSnapProvider, clipEdgeSnapProvider, createGridSnapProvider, typ
 export { createPlayheadPlugin } from './playheadPlugin'
 export { createClipTrimPlugin } from './clipTrimPlugin'
 export { createClipDragPlugin } from './clipDragPlugin'
+export { createMarkerDragPlugin } from './markerDragPlugin'
 export { createSelectionPlugin } from './selectionPlugin'
 export { createWheelPlugin } from './wheelPlugin'
 export { createShortcutsPlugin, DEFAULT_SHORTCUT_KEYMAP, type ShortcutsPluginOptions } from './shortcutsPlugin'
@@ -36,6 +38,7 @@ export function createDefaultPlugins(options: DefaultPluginsOptions = {}): Timel
     createPlayheadPlugin(),
     createClipTrimPlugin(),
     createClipDragPlugin(),
+    createMarkerDragPlugin(),
     createSelectionPlugin(),
     createWheelPlugin(),
     createShortcutsPlugin(shortcutsOpts),

@@ -373,6 +373,24 @@ export function trimClip(
   return { document: nextDoc, changed: true }
 }
 
+export function moveClipMarker(
+  doc: TimelineDocument,
+  params: { clipId: string, markerIndex: number, offsetMs: number },
+): { document: TimelineDocument, changed: boolean } {
+  const location = findClipLocation(doc, params.clipId)
+  const marker = location?.clip.markers?.[params.markerIndex]
+  if (!location || !marker || location.track.locked === true || !Number.isFinite(params.offsetMs)) {
+    return { document: doc, changed: false }
+  }
+  const offsetMs = Math.min(Math.max(params.offsetMs, 0), location.clip.endMs - location.clip.startMs)
+  if (offsetMs === marker.offsetMs) {
+    return { document: doc, changed: false }
+  }
+  const nextDoc = cloneDocument(doc)
+  nextDoc.tracks[location.trackIndex].clips[location.clipIndex].markers![params.markerIndex].offsetMs = offsetMs
+  return { document: nextDoc, changed: true }
+}
+
 export function splitClipAtMs(
   doc: TimelineDocument,
   params: {

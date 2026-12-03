@@ -53,6 +53,8 @@ export interface PluginRendererPort {
   clearOverlay: () => void
   setClipPreview: (clipId: string, override: ClipPreviewOverride | null) => void
   clearAllClipPreviews: () => void
+  /** 拖动片段标记时的预览位置，`null` 恢复原位 */
+  setMarkerPreview?: (clipId: string, markerIndex: number, offsetMs: number | null) => void
   lockUserSelect?: () => void
   restoreUserSelect?: () => void
   focusContainer?: () => void

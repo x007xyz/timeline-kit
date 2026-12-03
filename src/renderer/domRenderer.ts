@@ -265,6 +265,18 @@ export class DomTimelineRenderer implements PluginRendererPort {
     this.applyClipPreview(clipId)
   }
 
+  setMarkerPreview(clipId: string, markerIndex: number, offsetMs: number | null): void {
+    const host = this.mountedClips.get(clipId)?.markerHost
+    const marker = host?.querySelector<HTMLElement>(`[data-marker-index="${markerIndex}"]`)
+    const durationMs = Number(host?.dataset.durationMs)
+    if (!marker || !(durationMs > 0)) {
+      return
+    }
+    const shownMs = offsetMs ?? Number(marker.dataset.markerOffsetMs)
+    marker.style.left = `${Math.min(Math.max(shownMs, 0), durationMs) / durationMs * 100}%`
+    marker.classList.toggle('is-dragging', offsetMs !== null)
+  }
+
   clearAllClipPreviews(): void {
     const ids = Array.from(this.clipPreviewOverrides.keys())
     this.clipPreviewOverrides.clear()
@@ -375,6 +387,7 @@ export class DomTimelineRenderer implements PluginRendererPort {
     let zoneHint: HitZone | undefined
     let hintClipId: string | null = null
     let hintMarkerOffsetMs: number | undefined
+    let hintMarkerIndex: number | undefined
 
     if (el) {
       if (el.closest('.tk-timeline-toolbar')) {
@@ -405,6 +418,7 @@ export class DomTimelineRenderer implements PluginRendererPort {
             const marker = el.closest('[data-marker-offset-ms]') as HTMLElement | null
             if (marker) {
               hintMarkerOffsetMs = Number(marker.dataset.markerOffsetMs)
+              hintMarkerIndex = Number(marker.dataset.markerIndex)
             }
           }
         }
@@ -420,6 +434,7 @@ export class DomTimelineRenderer implements PluginRendererPort {
       zoneHint,
       hintClipId,
       hintMarkerOffsetMs,
+      hintMarkerIndex,
     })
   }
 
@@ -745,12 +760,12 @@ export class DomTimelineRenderer implements PluginRendererPort {
   private renderClipMarkers(record: MountedClipRecord, clip: TimelineClip): void {
     const durationMs = clip.endMs - clip.startMs
     const offsets = durationMs > 0
-      ? (clip.markers ?? []).map(marker => marker.offsetMs)
+      ? (clip.markers ?? []).map((marker, index) => ({ offset: marker.offsetMs, index }))
         // 左侧裁剪平移偏移量时有浮点误差，留 0.5ms 容差
-        .filter(offset => Number.isFinite(offset) && offset >= -0.5 && offset <= durationMs + 0.5)
-        .map(offset => Math.min(Math.max(offset, 0), durationMs))
+        .filter(({ offset }) => Number.isFinite(offset) && offset >= -0.5 && offset <= durationMs + 0.5)
+        .map(({ offset, index }) => ({ offset: Math.min(Math.max(offset, 0), durationMs), index }))
       : []
-    const key = `${durationMs}|${offsets.join(',')}`
+    const key = `${durationMs}|${offsets.map(({ offset, index }) => `${index}:${offset}`).join(',')}`
     if (record.lastMarkerKey === key) {
       return
     }
@@ -765,10 +780,12 @@ export class DomTimelineRenderer implements PluginRendererPort {
       record.markerHost.className = 'tk-track-clip-markers'
       record.clipNode.insertBefore(record.markerHost, record.selectionFrame)
     }
-    record.markerHost.replaceChildren(...offsets.map((offset) => {
+    record.markerHost.dataset.durationMs = String(durationMs)
+    record.markerHost.replaceChildren(...offsets.map(({ offset, index }) => {
       const marker = document.createElement('div')
       marker.className = 'tk-track-clip-marker'
       marker.dataset.markerOffsetMs = String(offset)
+      marker.dataset.markerIndex = String(index)
       marker.style.left = `${offset / durationMs * 100}%`
       marker.setAttribute('aria-hidden', 'true')
       return marker

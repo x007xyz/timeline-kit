@@ -5,6 +5,7 @@ import {
   getDocumentDurationMs,
   insertClip,
   moveClip,
+  moveClipMarker,
   splitClipAtMs,
   toggleTrackFlag,
   trimClip,
@@ -44,6 +45,15 @@ export interface ClipSplitPayload {
   trackIndex?: number
   clipIndex?: number
   splitMs?: number
+}
+
+export interface ClipMarkerMovePayload {
+  clipId: string
+  markerIndex: number
+  /** 标记的 id，方便宿主对应自己的数据 */
+  markerId?: string
+  /** 新位置，距片段开头的时间轴毫秒数 */
+  offsetMs: number
 }
 
 export interface ClipDeletePayload {
@@ -122,6 +132,16 @@ export function registerBuiltinCommands(bus: CommandBus): void {
       return ctx.store.setDocument(result.document, {
         pushHistory: true,
       })
+    },
+  })
+
+  bus.register<ClipMarkerMovePayload>('clip:marker-move', {
+    execute(ctx, payload) {
+      const result = moveClipMarker(ctx.store.getState().document, payload)
+      if (!result.changed) {
+        return false
+      }
+      return ctx.store.setDocument(result.document, { pushHistory: true })
     },
   })
 
