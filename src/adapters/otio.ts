@@ -250,7 +250,8 @@ export function fromOtioTimeline(timeline: OtioTimeline): TimelineDocument {
         resource,
         durationMs: mediaDurationMs,
         trim,
-        markers: readMarkers(clipTkMeta?.markers),
+        // 标记偏移相对 timelineKit 记录的片段开头，片段在别处改过位置就不再可靠
+        markers: exactAgrees ? readMarkers(clipTkMeta?.markers) : undefined,
         meta: Object.keys(customMeta).length > 0 ? customMeta : undefined,
       })
     }
