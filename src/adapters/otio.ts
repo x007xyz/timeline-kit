@@ -196,12 +196,11 @@ export function fromOtioTimeline(timeline: OtioTimeline): TimelineDocument {
         && Math.abs(exactEnd - (cursorMs + durationMs)) < frameMs
       const clipStartMs = exactAgrees ? exactStart : Math.round(cursorMs)
       const clipEndMs = exactAgrees ? exactEnd : Math.round(cursorMs + durationMs)
-      // 标记偏移相对片段开头：时长和素材入点都没在别处改过时才可靠，单纯平移位置不影响
+      // 标记偏移相对片段开头：导出的时长帧数和素材入点帧数都没在别处改过时才可靠，单纯平移位置不影响
       const exactTrimStart = isRecord(clipTkMeta?.trim) && typeof clipTkMeta.trim.startMs === 'number' ? clipTkMeta.trim.startMs : 0
       const markersAgree = exactStart !== undefined && exactEnd !== undefined
-        // 导出时首尾各自取整到帧，时长最多差 1 帧
-        && Math.abs((exactEnd - exactStart) - durationMs) <= frameMs + 1e-6
-        && Math.abs(exactTrimStart - sourceStartMs) < frameMs
+        && msToFrames(exactEnd, fps) - msToFrames(exactStart, fps) === msToFrames(durationMs, fps)
+        && msToFrames(exactTrimStart, fps) === msToFrames(sourceStartMs, fps)
       cursorMs += durationMs
 
       let trim: TimelineTrimRange | undefined
