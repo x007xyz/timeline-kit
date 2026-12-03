@@ -745,7 +745,10 @@ export class DomTimelineRenderer implements PluginRendererPort {
   private renderClipMarkers(record: MountedClipRecord, clip: TimelineClip): void {
     const durationMs = clip.endMs - clip.startMs
     const offsets = durationMs > 0
-      ? (clip.markers ?? []).map(marker => marker.offsetMs).filter(offset => Number.isFinite(offset) && offset >= 0 && offset <= durationMs)
+      ? (clip.markers ?? []).map(marker => marker.offsetMs)
+        // 左侧裁剪平移偏移量时有浮点误差，留 0.5ms 容差
+        .filter(offset => Number.isFinite(offset) && offset >= -0.5 && offset <= durationMs + 0.5)
+        .map(offset => Math.min(Math.max(offset, 0), durationMs))
       : []
     const key = `${durationMs}|${offsets.join(',')}`
     if (record.lastMarkerKey === key) {
