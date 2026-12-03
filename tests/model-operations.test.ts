@@ -250,6 +250,15 @@ describe('model/operations', () => {
     assert.deepEqual(clips[1].trim, { startMs: 2500, endMs: 5000 })
   })
 
+  it('splits clip markers between the two halves', () => {
+    const doc = createSampleDoc()
+    doc.tracks[0].clips[0].markers = [{ offsetMs: 200 }, { offsetMs: 1500, id: 'k' }, { offsetMs: 3000 }]
+    const clips = splitClipAtMs(doc, { trackIndex: 0, clipIndex: 0, splitMs: 1500 }).document.tracks[0].clips
+    assert.deepEqual(clips[0].markers, [{ offsetMs: 200 }])
+    assert.deepEqual(clips[1].markers, [{ offsetMs: 0, id: 'k' }, { offsetMs: 1500 }])
+    assert.equal(doc.tracks[0].clips[0].markers?.length, 3)
+  })
+
   it('deletes clips with magnet packing and protects locked tracks', () => {
     const doc = createSampleDoc()
     const deletedMagnet = deleteClips(doc, ['v1'], DEFAULT_EDIT_POLICIES, true)

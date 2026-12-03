@@ -86,6 +86,7 @@ export function cloneClip<TMeta = Record<string, unknown>>(clip: TimelineClip<TM
   return {
     ...clip,
     trim: clip.trim ? { ...clip.trim } : undefined,
+    markers: clip.markers?.map(marker => ({ ...marker })),
     meta: clip.meta !== undefined ? clonePlainValue(clip.meta) : undefined,
   }
 }
@@ -418,6 +419,13 @@ export function splitClipAtMs(
       startMs: baseTrimStart + leftDurationMs,
       endMs: baseTrimEnd,
     }
+  }
+
+  if (originalClip.markers) {
+    leftClip.markers = originalClip.markers.filter(marker => marker.offsetMs < leftDurationMs)
+    rightClip.markers = originalClip.markers
+      .filter(marker => marker.offsetMs >= leftDurationMs)
+      .map(marker => ({ ...marker, offsetMs: marker.offsetMs - leftDurationMs }))
   }
 
   track.clips.splice(params.clipIndex, 1, leftClip, rightClip)

@@ -905,6 +905,15 @@ describe('plugins driven through InteractionManager', () => {
       assert.equal(h.interactions.handlePointerDown(pointer(down, 100, 52)), false)
     })
 
+    it('pressing a clip marker selects the clip and moves the playhead to the marker', () => {
+      const h = createHarness(fixtureDoc())
+      const hit = { ...clipHit(h.layout(), 0, 0), markerOffsetMs: 1000 }
+      h.interactions.handlePointerDown(pointer(hit, 100, 52))
+      h.interactions.cancelActiveSession()
+      assert.equal(h.store.getState().selection.clipId, 'a')
+      assert.equal(h.store.getState().currentFrame, 24)
+    })
+
     it('an individual plugin can be composed without the defaults', () => {
       const store = new TimelineStore({ document: fixtureDoc() })
       const bus = new CommandBus({ store, getPolicies: () => POLICIES })

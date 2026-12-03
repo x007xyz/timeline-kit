@@ -53,6 +53,8 @@ const styles = `
 .tk-track-clip.is-selected{z-index:15;box-shadow:0 0 0 2px var(--tk-border-strong)}
 .tk-track-clip.is-dragging{z-index:18;cursor:grabbing;opacity:.88}
 .tk-track-clip.is-trimming{z-index:18;cursor:ew-resize;opacity:.95}
+.tk-track-clip-markers{position:absolute;left:0;right:0;bottom:3px;height:0;z-index:3;pointer-events:none}
+.tk-track-clip-marker{position:absolute;bottom:0;width:7px;height:7px;margin-left:-3.5px;transform:rotate(45deg);border-radius:1px;background:var(--tk-marker,#fbbf24);box-shadow:0 0 0 1px rgba(15,23,42,.75);pointer-events:auto;cursor:pointer}
 .tk-track-clip-selection-frame{position:absolute;inset:0;border:1px solid transparent;border-radius:3px;z-index:3;pointer-events:none}
 .tk-track-clip.is-selected .tk-track-clip-selection-frame{border-color:var(--tk-border-strong)}
 .tk-track-clip-handle{position:absolute;top:-1px;bottom:-1px;width:8px;z-index:4;opacity:0;transition:opacity .12s ease;display:flex;align-items:center;justify-content:center;border-radius:2px;background:var(--tk-border-strong);color:#f8fafc;font-size:10px;line-height:1}

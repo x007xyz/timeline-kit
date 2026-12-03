@@ -52,6 +52,9 @@ export function createClipDragPlugin(): TimelinePlugin {
           if (state.selection.clipId !== clipId) {
             ctx.commands.execute('selection:set', { clipIds: [clipId], clipId })
           }
+          if (event.hit.markerOffsetMs !== undefined) {
+            ctx.commands.execute('playhead:set', { frame: (sourceClip.startMs + event.hit.markerOffsetMs) / 1000 * state.document.fps })
+          }
 
           const layout = ctx.renderer.getLayout()
           const layoutClip = layout.tracks[event.hit.trackIndex]?.clips[event.hit.clipIndex]

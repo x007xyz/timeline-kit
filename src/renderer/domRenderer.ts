@@ -66,6 +66,8 @@ interface MountedClipRecord {
   slotHandle?: SlotHandle<ClipRenderContext>
   mediaCleanups: Array<() => void>
   lastRenderKey?: string
+  markerHost?: HTMLDivElement
+  lastMarkerKey?: string
 }
 
 export interface DomRendererOptions {
@@ -372,6 +374,7 @@ export class DomTimelineRenderer implements PluginRendererPort {
 
     let zoneHint: HitZone | undefined
     let hintClipId: string | null = null
+    let hintMarkerOffsetMs: number | undefined
 
     if (el) {
       if (el.closest('.tk-timeline-toolbar')) {
@@ -399,6 +402,10 @@ export class DomTimelineRenderer implements PluginRendererPort {
           }
           else {
             zoneHint = 'clip-body'
+            const marker = el.closest('[data-marker-offset-ms]') as HTMLElement | null
+            if (marker) {
+              hintMarkerOffsetMs = Number(marker.dataset.markerOffsetMs)
+            }
           }
         }
         else if (!el.closest('.tk-timeline-editor')) {
@@ -412,6 +419,7 @@ export class DomTimelineRenderer implements PluginRendererPort {
       y,
       zoneHint,
       hintClipId,
+      hintMarkerOffsetMs,
     })
   }
 
@@ -723,12 +731,45 @@ export class DomTimelineRenderer implements PluginRendererPort {
       this.renderDefaultClipContent(record, ctx)
     }
 
+    this.renderClipMarkers(record, clip)
+
     const previewOverride = this.clipPreviewOverrides.get(clip.id)
     if (previewOverride) {
       this.applyPreviewStyleToNode(clipNode, previewOverride, clipLayout.leftPx, widthPx)
     }
 
     return clipNode
+  }
+
+  // 标记挂在片段节点上而不是内容区，自定义片段插槽不会把它清掉
+  private renderClipMarkers(record: MountedClipRecord, clip: TimelineClip): void {
+    const durationMs = clip.endMs - clip.startMs
+    const offsets = durationMs > 0
+      ? (clip.markers ?? []).map(marker => marker.offsetMs).filter(offset => Number.isFinite(offset) && offset >= 0 && offset <= durationMs)
+      : []
+    const key = `${durationMs}|${offsets.join(',')}`
+    if (record.lastMarkerKey === key) {
+      return
+    }
+    record.lastMarkerKey = key
+    if (!offsets.length) {
+      record.markerHost?.remove()
+      record.markerHost = undefined
+      return
+    }
+    if (!record.markerHost) {
+      record.markerHost = document.createElement('div')
+      record.markerHost.className = 'tk-track-clip-markers'
+      record.clipNode.insertBefore(record.markerHost, record.selectionFrame)
+    }
+    record.markerHost.replaceChildren(...offsets.map((offset) => {
+      const marker = document.createElement('div')
+      marker.className = 'tk-track-clip-marker'
+      marker.dataset.markerOffsetMs = String(offset)
+      marker.style.left = `${offset / durationMs * 100}%`
+      marker.setAttribute('aria-hidden', 'true')
+      return marker
+    }))
   }
 
   private renderDefaultClipContent(record: MountedClipRecord, ctx: ClipRenderContext): void {

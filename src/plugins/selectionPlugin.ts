@@ -39,6 +39,12 @@ export function createSelectionPlugin(): TimelinePlugin {
                 clipId: clickedId,
               })
             }
+            const clip = track?.clips[event.hit.clipIndex]
+            if (clip && event.hit.markerOffsetMs !== undefined) {
+              ctx.commands.execute('playhead:set', {
+                frame: (clip.startMs + event.hit.markerOffsetMs) / 1000 * state.document.fps,
+              })
+            }
             return {}
           }
 

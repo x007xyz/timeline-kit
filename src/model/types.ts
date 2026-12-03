@@ -3,6 +3,12 @@ export interface TimelineTrimRange {
   endMs: number
 }
 
+/** 片段上的标记（如关键帧），`offsetMs` 是距片段开头的时间轴毫秒数 */
+export interface TimelineClipMarker {
+  offsetMs: number
+  id?: string
+}
+
 export interface TimelineClip<TMeta = Record<string, unknown>> {
   id: string
   type: string
@@ -12,6 +18,7 @@ export interface TimelineClip<TMeta = Record<string, unknown>> {
   resource?: string
   durationMs?: number
   trim?: TimelineTrimRange
+  markers?: TimelineClipMarker[]
   meta?: TMeta
 }
 
