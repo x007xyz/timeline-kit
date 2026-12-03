@@ -9,8 +9,19 @@ import type {
   Track as OtioTrack,
 } from '../otio-core'
 import { createRationalTime } from '../otio-core'
-import type { TimelineClip, TimelineDocument, TimelineTrack, TimelineTrimRange } from '../model/types'
+import type { TimelineClip, TimelineClipMarker, TimelineDocument, TimelineTrack, TimelineTrimRange } from '../model/types'
 import { DEMO_FPS, demoDocument } from '../model/demoDocument'
+
+function readMarkers(value: unknown): TimelineClipMarker[] | undefined {
+  if (!Array.isArray(value)) {
+    return undefined
+  }
+  return value
+    .filter((marker): marker is Record<string, unknown> => isRecord(marker) && typeof marker.offsetMs === 'number')
+    .map(marker => typeof marker.id === 'string'
+      ? { offsetMs: marker.offsetMs as number, id: marker.id }
+      : { offsetMs: marker.offsetMs as number })
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -239,6 +250,7 @@ export function fromOtioTimeline(timeline: OtioTimeline): TimelineDocument {
         resource,
         durationMs: mediaDurationMs,
         trim,
+        markers: readMarkers(clipTkMeta?.markers),
         meta: Object.keys(customMeta).length > 0 ? customMeta : undefined,
       })
     }
@@ -345,6 +357,7 @@ export function toOtioTimeline(doc: TimelineDocument): OtioTimeline {
               resource: clip.resource,
               durationMs: clip.durationMs,
               trim: clip.trim ? { ...clip.trim } : undefined,
+              markers: clip.markers?.map(marker => ({ ...marker })),
               meta: clip.meta ? { ...clip.meta } : undefined,
             },
           }

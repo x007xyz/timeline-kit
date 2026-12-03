@@ -5,6 +5,12 @@ import { demoDocument } from '../src/model'
 import type { Timeline as OtioTimeline } from '../src/otio-core'
 
 describe('adapters/otio', () => {
+  it('round-trips clip markers through timelineKit metadata', () => {
+    const doc = structuredClone(demoDocument)
+    doc.tracks[0].clips[0].markers = [{ offsetMs: 0 }, { offsetMs: 1200, id: 'k1' }]
+    assert.deepEqual(fromOtioTimeline(toOtioTimeline(doc)).tracks[0].clips[0].markers, [{ offsetMs: 0 }, { offsetMs: 1200, id: 'k1' }])
+  })
+
   it('recognizes OTIO Timeline.1 payloads and round-trips TimelineDocument faithfully', () => {
     assert.equal(isOtioTimeline(demoDocument), false)
     assert.equal(isOtioTimeline(otioDemoTimeline), true)
