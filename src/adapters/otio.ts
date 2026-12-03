@@ -196,6 +196,11 @@ export function fromOtioTimeline(timeline: OtioTimeline): TimelineDocument {
         && Math.abs(exactEnd - (cursorMs + durationMs)) < frameMs
       const clipStartMs = exactAgrees ? exactStart : Math.round(cursorMs)
       const clipEndMs = exactAgrees ? exactEnd : Math.round(cursorMs + durationMs)
+      // 标记偏移相对片段开头：时长和素材入点都没在别处改过时才可靠，单纯平移位置不影响
+      const exactTrimStart = isRecord(clipTkMeta?.trim) && typeof clipTkMeta.trim.startMs === 'number' ? clipTkMeta.trim.startMs : 0
+      const markersAgree = exactStart !== undefined && exactEnd !== undefined
+        && Math.abs((exactEnd - exactStart) - durationMs) < frameMs
+        && Math.abs(exactTrimStart - sourceStartMs) < frameMs
       cursorMs += durationMs
 
       let trim: TimelineTrimRange | undefined
@@ -250,8 +255,7 @@ export function fromOtioTimeline(timeline: OtioTimeline): TimelineDocument {
         resource,
         durationMs: mediaDurationMs,
         trim,
-        // 标记偏移相对 timelineKit 记录的片段开头，片段在别处改过位置就不再可靠
-        markers: exactAgrees ? readMarkers(clipTkMeta?.markers) : undefined,
+        markers: markersAgree ? readMarkers(clipTkMeta?.markers) : undefined,
         meta: Object.keys(customMeta).length > 0 ? customMeta : undefined,
       })
     }

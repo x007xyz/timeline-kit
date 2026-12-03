@@ -9,6 +9,11 @@ describe('adapters/otio', () => {
     const doc = structuredClone(demoDocument)
     doc.tracks[0].clips[0].markers = [{ offsetMs: 0 }, { offsetMs: 1200, id: 'k1' }]
     assert.deepEqual(fromOtioTimeline(toOtioTimeline(doc)).tracks[0].clips[0].markers, [{ offsetMs: 0 }, { offsetMs: 1200, id: 'k1' }])
+
+    const otio = toOtioTimeline(doc)
+    const clip = otio.tracks.children[0].children.find(child => child.OTIO_SCHEMA === 'Clip.1')!
+    clip.source_range.duration.value -= 10
+    assert.equal(fromOtioTimeline(otio).tracks[0].clips[0].markers, undefined)
   })
 
   it('recognizes OTIO Timeline.1 payloads and round-trips TimelineDocument faithfully', () => {
