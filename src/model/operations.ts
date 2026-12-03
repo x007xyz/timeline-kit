@@ -365,6 +365,11 @@ export function trimClip(
     }
   }
 
+  // 标记相对片段开头，左边裁剪移动开头后要反向平移；裁出范围的标记保留，渲染时不画
+  if (clip.markers && clip.startMs !== initialStart) {
+    const shift = clip.startMs - initialStart
+    clip.markers = clip.markers.map(marker => ({ ...marker, offsetMs: marker.offsetMs - shift }))
+  }
   return { document: nextDoc, changed: true }
 }
 

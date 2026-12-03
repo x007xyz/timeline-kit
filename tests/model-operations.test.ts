@@ -250,6 +250,14 @@ describe('model/operations', () => {
     assert.deepEqual(clips[1].trim, { startMs: 2500, endMs: 5000 })
   })
 
+  it('keeps clip markers on their source time when trimming the start', () => {
+    const doc = createSampleDoc()
+    doc.tracks[0].clips[0].markers = [{ offsetMs: 200 }, { offsetMs: 1500 }]
+    const trimmed = trimClip(doc, { trackIndex: 0, clipIndex: 0, offsetMs: 500, edge: 'start' }).document.tracks[0].clips[0]
+    assert.equal(trimmed.startMs, 500)
+    assert.deepEqual(trimmed.markers, [{ offsetMs: -300 }, { offsetMs: 1000 }])
+  })
+
   it('splits clip markers between the two halves', () => {
     const doc = createSampleDoc()
     doc.tracks[0].clips[0].markers = [{ offsetMs: 200 }, { offsetMs: 1500, id: 'k' }, { offsetMs: 3000 }]
