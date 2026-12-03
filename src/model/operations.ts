@@ -86,6 +86,7 @@ export function cloneClip<TMeta = Record<string, unknown>>(clip: TimelineClip<TM
   return {
     ...clip,
     trim: clip.trim ? { ...clip.trim } : undefined,
+    markers: clip.markers?.map(marker => ({ ...marker })),
     meta: clip.meta !== undefined ? clonePlainValue(clip.meta) : undefined,
   }
 }
@@ -364,6 +365,29 @@ export function trimClip(
     }
   }
 
+  // 标记相对片段开头，左边裁剪移动开头后要反向平移；裁出范围的标记保留，渲染时不画
+  if (clip.markers && clip.startMs !== initialStart) {
+    const shift = clip.startMs - initialStart
+    clip.markers = clip.markers.map(marker => ({ ...marker, offsetMs: marker.offsetMs - shift }))
+  }
+  return { document: nextDoc, changed: true }
+}
+
+export function moveClipMarker(
+  doc: TimelineDocument,
+  params: { clipId: string, markerIndex: number, offsetMs: number },
+): { document: TimelineDocument, changed: boolean } {
+  const location = findClipLocation(doc, params.clipId)
+  const marker = location?.clip.markers?.[params.markerIndex]
+  if (!location || !marker || location.track.locked === true || !Number.isFinite(params.offsetMs)) {
+    return { document: doc, changed: false }
+  }
+  const offsetMs = Math.min(Math.max(params.offsetMs, 0), location.clip.endMs - location.clip.startMs)
+  if (offsetMs === marker.offsetMs) {
+    return { document: doc, changed: false }
+  }
+  const nextDoc = cloneDocument(doc)
+  nextDoc.tracks[location.trackIndex].clips[location.clipIndex].markers![params.markerIndex].offsetMs = offsetMs
   return { document: nextDoc, changed: true }
 }
 
@@ -418,6 +442,13 @@ export function splitClipAtMs(
       startMs: baseTrimStart + leftDurationMs,
       endMs: baseTrimEnd,
     }
+  }
+
+  if (originalClip.markers) {
+    leftClip.markers = originalClip.markers.filter(marker => marker.offsetMs < leftDurationMs)
+    rightClip.markers = originalClip.markers
+      .filter(marker => marker.offsetMs >= leftDurationMs)
+      .map(marker => ({ ...marker, offsetMs: marker.offsetMs - leftDurationMs }))
   }
 
   track.clips.splice(params.clipIndex, 1, leftClip, rightClip)

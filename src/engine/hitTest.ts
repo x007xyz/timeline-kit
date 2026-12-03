@@ -22,6 +22,10 @@ export interface TimelineHitTarget {
   trackIndex: number
   clipIndex: number
   clipId: string | null
+  /** 按下的是片段标记时，标记距片段开头的毫秒数 */
+  markerOffsetMs?: number
+  /** 按下的标记在 `clip.markers` 中的序号 */
+  markerIndex?: number
 }
 
 export interface HitTestOptions {
@@ -31,6 +35,8 @@ export interface HitTestOptions {
   minClipWidthPx?: number
   zoneHint?: HitZone
   hintClipId?: string | null
+  hintMarkerOffsetMs?: number
+  hintMarkerIndex?: number
   hintTrackIndex?: number
 }
 
@@ -81,6 +87,8 @@ export function hitTestLayout(
           trackIndex,
           clipIndex,
           clipId: options.hintClipId,
+          ...(options.hintMarkerOffsetMs !== undefined ? { markerOffsetMs: options.hintMarkerOffsetMs } : {}),
+          ...(options.hintMarkerIndex !== undefined ? { markerIndex: options.hintMarkerIndex } : {}),
         }
       }
     }

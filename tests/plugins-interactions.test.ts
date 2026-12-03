@@ -905,6 +905,67 @@ describe('plugins driven through InteractionManager', () => {
       assert.equal(h.interactions.handlePointerDown(pointer(down, 100, 52)), false)
     })
 
+    it('pressing a clip marker selects the clip and moves the playhead to the marker', () => {
+      const h = createHarness(fixtureDoc())
+      const hit = { ...clipHit(h.layout(), 0, 0), markerOffsetMs: 1000 }
+      h.interactions.handlePointerDown(pointer(hit, 100, 52))
+      h.interactions.cancelActiveSession()
+      assert.equal(h.store.getState().selection.clipId, 'a')
+      assert.equal(h.store.getState().currentFrame, 24)
+    })
+
+    it('dragging a clip marker moves only the marker, snapped to frames, and is undoable', () => {
+      const doc = fixtureDoc()
+      doc.tracks[0].clips[0].markers = [{ offsetMs: 500, id: 'k' }]
+      const h = createHarness(doc)
+      const hit = { ...clipHit(h.layout(), 0, 0), markerOffsetMs: 500, markerIndex: 0 }
+      h.interactions.handlePointerDown(pointer(hit, 100, 52))
+      assert.equal(h.store.getState().currentFrame, 12)
+      h.interactions.handlePointerMove(pointer(hit, 141, 52))
+      assert.equal(h.store.getState().currentFrame, 37)
+      h.interactions.handlePointerUp(pointer(hit, 141, 52))
+      const clip = h.store.getState().document.tracks[0].clips[0]
+      assert.equal(clip.startMs, 0)
+      assert.equal(Math.round(clip.markers![0].offsetMs * 24 / 1000), 37)
+      assert.equal(clip.markers![0].id, 'k')
+      h.bus.execute('history:undo')
+      assert.deepEqual(h.store.getState().document.tracks[0].clips[0].markers, [{ offsetMs: 500, id: 'k' }])
+    })
+
+    it('clicking a clip marker without dragging leaves it in place', () => {
+      const doc = fixtureDoc()
+      doc.tracks[0].clips[0].markers = [{ offsetMs: 500 }]
+      const h = createHarness(doc)
+      const hit = { ...clipHit(h.layout(), 0, 0), markerOffsetMs: 500, markerIndex: 0 }
+      h.interactions.handlePointerDown(pointer(hit, 100, 52))
+      h.interactions.handlePointerMove(pointer(hit, 101, 52))
+      h.interactions.handlePointerUp(pointer(hit, 101, 52))
+      assert.deepEqual(h.store.getState().document.tracks[0].clips[0].markers, [{ offsetMs: 500 }])
+      assert.equal(h.store.getState().document.tracks[0].clips[0].startMs, 0)
+    })
+
+    it('marker drags follow the widened width of a narrow clip', () => {
+      const doc = fixtureDoc()
+      doc.tracks[0].clips[1].markers = [{ offsetMs: 0 }]
+      const h = createHarness(doc)
+      const hit = { ...clipHit(h.layout(), 0, 1), markerOffsetMs: 0, markerIndex: 0 }
+      h.interactions.handlePointerDown(pointer(hit, 100, 52))
+      h.interactions.handlePointerMove(pointer(hit, 116, 52))
+      h.interactions.handlePointerUp(pointer(hit, 116, 52))
+      assert.equal(Math.round(h.store.getState().document.tracks[0].clips[1].markers![0].offsetMs), 250)
+    })
+
+    it('a dragged clip marker stays inside the clip', () => {
+      const doc = fixtureDoc()
+      doc.tracks[0].clips[0].markers = [{ offsetMs: 500 }]
+      const h = createHarness(doc)
+      const hit = { ...clipHit(h.layout(), 0, 0), markerOffsetMs: 500, markerIndex: 0 }
+      h.interactions.handlePointerDown(pointer(hit, 100, 52))
+      h.interactions.handlePointerMove(pointer(hit, 400, 52))
+      h.interactions.handlePointerUp(pointer(hit, 400, 52))
+      assert.deepEqual(h.store.getState().document.tracks[0].clips[0].markers, [{ offsetMs: 2000 }])
+    })
+
     it('an individual plugin can be composed without the defaults', () => {
       const store = new TimelineStore({ document: fixtureDoc() })
       const bus = new CommandBus({ store, getPolicies: () => POLICIES })

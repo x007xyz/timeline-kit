@@ -13,6 +13,7 @@ import TimelinePlayground from '../../../components/TimelinePlayground.astro';
 - `builtin:playhead`：播放头拖拽、标尺跳转及方向键微调。
 - `builtin:clip-trim`：片段左右裁剪手柄。
 - `builtin:clip-drag`：片段拖拽、磁吸重排预览与跨轨创建。
+- `builtin:marker-drag`：横向拖动片段标记（`clip.markers`，如关键帧），按帧吸附并限制在片段内，松开后执行 `clip:marker-move`；只点击时跳转播放头。
 - `builtin:selection`：片段点击选中、`Ctrl/Cmd + 点击` 多选与空白处点击清选。
 - `builtin:wheel`：`Ctrl/Cmd + 滚轮` 以鼠标所在时间点为锚点缩放，`Shift + 滚轮` 横向滚动画布，并在停手 160ms 后递增 `settleVersion`。
 - `builtin:shortcuts`：内置快捷键绑定。
@@ -48,6 +49,7 @@ const editor = createTimelineEditor(container, {
 | `clip:move` / `clip:magnet-move` | — | 提交标准移动或磁吸重排 |
 | `clip:trim` | — | 提交左右边缘裁剪 |
 | `clip:split` | `split` | 在当前播放头位置分割选中片段 |
+| `clip:marker-move` | — | 移动片段标记，payload 为 `{ clipId, markerIndex, markerId?, offsetMs }` |
 | `clip:delete` | `delete` | 删除当前选中片段 |
 | `clip:insert` | — | 插入新片段 |
 | `track:toggle-flag` | — | 切换轨道 `locked` / `visible` / `muted` |

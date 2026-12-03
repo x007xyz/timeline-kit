@@ -5,6 +5,37 @@ import { demoDocument } from '../src/model'
 import type { Timeline as OtioTimeline } from '../src/otio-core'
 
 describe('adapters/otio', () => {
+  it('round-trips clip markers through timelineKit metadata', () => {
+    const doc = structuredClone(demoDocument)
+    doc.tracks[0].clips[0].markers = [{ offsetMs: 0 }, { offsetMs: 1200, id: 'k1' }]
+    assert.deepEqual(fromOtioTimeline(toOtioTimeline(doc)).tracks[0].clips[0].markers, [{ offsetMs: 0 }, { offsetMs: 1200, id: 'k1' }])
+
+    const otio = toOtioTimeline(doc)
+    const clip = otio.tracks.children[0].children.find(child => child.OTIO_SCHEMA === 'Clip.1')!
+    clip.source_range.duration.value -= 1
+    assert.equal(fromOtioTimeline(otio).tracks[0].clips[0].markers, undefined)
+
+    const unaligned = structuredClone(doc)
+    Object.assign(unaligned.tracks[0].clips[0], { startMs: 5017, endMs: 10049 })
+    assert.deepEqual(fromOtioTimeline(toOtioTimeline(unaligned)).tracks[0].clips[0].markers, [{ offsetMs: 0 }, { offsetMs: 1200, id: 'k1' }])
+
+    const rescaled = toOtioTimeline(doc)
+    const range = rescaled.tracks.children[0].children.find(child => child.OTIO_SCHEMA === 'Clip.1')!.source_range
+    range.start_time = { ...range.start_time, value: range.start_time.value * 2 + 1, rate: range.start_time.rate * 2 }
+    assert.equal(fromOtioTimeline(rescaled).tracks[0].clips[0].markers, undefined)
+
+    const reencoded = toOtioTimeline(doc)
+    const reencodedRange = reencoded.tracks.children[0].children.find(child => child.OTIO_SCHEMA === 'Clip.1')!.source_range
+    reencodedRange.start_time = { ...reencodedRange.start_time, value: reencodedRange.start_time.value * 2, rate: reencodedRange.start_time.rate * 2 }
+    reencodedRange.duration = { ...reencodedRange.duration, value: reencodedRange.duration.value * 2, rate: reencodedRange.duration.rate * 2 }
+    assert.deepEqual(fromOtioTimeline(reencoded).tracks[0].clips[0].markers, [{ offsetMs: 0 }, { offsetMs: 1200, id: 'k1' }])
+
+    const missing = toOtioTimeline(doc)
+    const missingClip = missing.tracks.children[0].children.find(child => child.OTIO_SCHEMA === 'Clip.1')! as { source_range: unknown }
+    missingClip.source_range = null
+    assert.doesNotThrow(() => fromOtioTimeline(missing))
+  })
+
   it('recognizes OTIO Timeline.1 payloads and round-trips TimelineDocument faithfully', () => {
     assert.equal(isOtioTimeline(demoDocument), false)
     assert.equal(isOtioTimeline(otioDemoTimeline), true)

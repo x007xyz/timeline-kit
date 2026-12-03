@@ -6,6 +6,13 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
+### 新增
+
+- 片段标记：`TimelineClip.markers`（`{ offsetMs, id? }[]`，距片段开头的毫秒数）在片段底部显示为菱形，可用来展示关键帧；点击标记选中片段并把播放头移到标记处。分割片段时标记分到两段，左侧裁剪时偏移量跟着平移，OTIO 导出/导入时保留。颜色可用 `--tk-marker` 覆盖。
+- 拖动标记：`builtin:marker-drag` 插件让标记可以在片段内横向拖动（吸附到帧），松开时执行可撤销的 `clip:marker-move` 命令（`{ clipId, markerIndex, markerId?, offsetMs }`）。
+
 ## [0.2.1] - 2026-11-28
 
 ### 修复

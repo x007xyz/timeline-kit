@@ -9,8 +9,32 @@ import type {
   Track as OtioTrack,
 } from '../otio-core'
 import { createRationalTime } from '../otio-core'
-import type { TimelineClip, TimelineDocument, TimelineTrack, TimelineTrimRange } from '../model/types'
+import type { TimelineClip, TimelineClipMarker, TimelineDocument, TimelineTrack, TimelineTrimRange } from '../model/types'
 import { DEMO_FPS, demoDocument } from '../model/demoDocument'
+
+function sameTime(a: unknown, b: unknown): boolean {
+  return isRecord(a) && isRecord(b) && typeof a.value === 'number' && typeof a.rate === 'number'
+    && typeof b.value === 'number' && typeof b.rate === 'number'
+    // 同一时间换了帧率表示也算一致
+    && a.value * b.rate === b.value * a.rate
+}
+
+function sameRange(exported: unknown, range: TimeRange | null | undefined): boolean {
+  return isRecord(exported) && isRecord(range)
+    && sameTime(exported.start_time, range.start_time)
+    && sameTime(exported.duration, range.duration)
+}
+
+function readMarkers(value: unknown): TimelineClipMarker[] | undefined {
+  if (!Array.isArray(value)) {
+    return undefined
+  }
+  return value
+    .filter((marker): marker is Record<string, unknown> => isRecord(marker) && typeof marker.offsetMs === 'number')
+    .map(marker => typeof marker.id === 'string'
+      ? { offsetMs: marker.offsetMs as number, id: marker.id }
+      : { offsetMs: marker.offsetMs as number })
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -185,6 +209,8 @@ export function fromOtioTimeline(timeline: OtioTimeline): TimelineDocument {
         && Math.abs(exactEnd - (cursorMs + durationMs)) < frameMs
       const clipStartMs = exactAgrees ? exactStart : Math.round(cursorMs)
       const clipEndMs = exactAgrees ? exactEnd : Math.round(cursorMs + durationMs)
+      // 标记偏移相对片段开头：素材入点和时长与导出时完全一致才可靠，单纯平移位置不影响
+      const markersAgree = sameRange(clipTkMeta?.markerRange, (item as { source_range?: TimeRange }).source_range)
       cursorMs += durationMs
 
       let trim: TimelineTrimRange | undefined
@@ -239,6 +265,7 @@ export function fromOtioTimeline(timeline: OtioTimeline): TimelineDocument {
         resource,
         durationMs: mediaDurationMs,
         trim,
+        markers: markersAgree ? readMarkers(clipTkMeta?.markers) : undefined,
         meta: Object.keys(customMeta).length > 0 ? customMeta : undefined,
       })
     }
@@ -337,6 +364,10 @@ export function toOtioTimeline(doc: TimelineDocument): OtioTimeline {
             })
           }
 
+          const sourceRange = {
+            start_time: msToRationalTime(clip.trim?.startMs ?? 0, fps),
+            duration: createRationalTime(endFrame - startFrame, fps),
+          }
           const clipMetadata: Record<string, unknown> = {
             timelineKit: {
               type: clip.type,
@@ -345,6 +376,9 @@ export function toOtioTimeline(doc: TimelineDocument): OtioTimeline {
               resource: clip.resource,
               durationMs: clip.durationMs,
               trim: clip.trim ? { ...clip.trim } : undefined,
+              markers: clip.markers?.map(marker => ({ ...marker })),
+              // 标记偏移只在素材范围没被别处改过时可靠，导入时逐值比对
+              markerRange: clip.markers ? structuredClone(sourceRange) : undefined,
               meta: clip.meta ? { ...clip.meta } : undefined,
             },
           }
@@ -354,10 +388,7 @@ export function toOtioTimeline(doc: TimelineDocument): OtioTimeline {
             id: clip.id,
             name: clip.name,
             media_reference: createMediaReference(clip, fps),
-            source_range: {
-              start_time: msToRationalTime(clip.trim?.startMs ?? 0, fps),
-              duration: createRationalTime(endFrame - startFrame, fps),
-            },
+            source_range: sourceRange,
             metadata: clipMetadata,
           })
 
